@@ -2148,13 +2148,13 @@ proc ::rss-synd::html_decode {eval data {loop 0}} {
 			 oslash	\xF8 ugrave	\xF9 uacute	\xFA ucirc	\xFB
 			 uuml	\xFC yacute	\xFD thorn	\xFE yuml	\xFF
 			 ensp	\x20 emsp	\x20 thinsp	\x20 zwnj	\x20
-			 zwj	\x20 lrm	\x20 rlm	\x20 euro	\x80
-			 sbquo	\x82 bdquo	\x84 hellip	\x85 dagger	\x86
-			 Dagger	\x87 circ	\x88 permil	\x89 Scaron	\x8A
-			 lsaquo	\x8B OElig	\x8C oelig	\x8D lsquo	\x91
-			 rsquo	\x92 ldquo	\x93 rdquo	\x94 ndash	\x96
-			 mdash	\x97 tilde	\x98 scaron	\x9A rsaquo	\x9B
-			 Yuml	\x9F apos	\x27
+			 zwj	\x20 lrm	\x20 rlm	\x20 euro	\u20AC
+			 sbquo	\u201A bdquo	\u201E hellip	\u2026 dagger	\u2020
+			 Dagger	\u2021 circ	\u02C6 permil	\u2030 Scaron	\u0160
+			 lsaquo	\u2039 OElig	\u0152 oelig	\u0153 lsquo	\u2018
+			 rsquo	\u2019 ldquo	\u201C rdquo	\u201D ndash	\u2013
+			 mdash	\u2014 tilde	\u02DC scaron	\u0161 rsaquo	\u203A
+			 Yuml	\u0178 apos	\x27
 			}
 
 	regsub -all -- {<(.[^>]*)>} $data " " data
