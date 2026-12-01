@@ -44,7 +44,7 @@ The following options can be defined globally in the default configuration or pe
 ### Optional settings
 | Option | Description | Default | Example |
 | --- | --- | --- | --- |
-| `https-allow-legacy` | Allows TLS 1.0/1.1 as a fallback (insecure). | `0` | `1` |
+| `https-allow-legacy` | Allows the feed to negotiate TLS 1.0/1.1 when supported by TclTLS and OpenSSL (insecure). | `0` | `1` |
 | `log-mode` | Logging strategy for Eggdrop’s console output. Use `immediate` for direct `putlog` calls or `buffered` to collect messages and emit summaries. | `immediate` | `buffered` |
 | `log-interval` | Interval in minutes before buffered log summaries are flushed. Ignored when `log-mode` is `immediate`. | `5` | `10` |
 | `debug-mode` | Enables diagnostics for TLS (`tls`), HTTP requests (`http`), and redirects (`redirect`). Accepts comma- or space-separated values or `all`. | *(empty)* | `tls,redirect` |
@@ -77,7 +77,7 @@ While buffered mode is active, individual log entries are grouped and only a com
 ## Compatibility & versions
 - Requires Eggdrop with Tcl 8.6 and the standard `http` and `zlib` packages; optional features rely on `base64`, `tls`, and `tomltcl`.
 - HTTPS certificates are validated by default. The script enables TLS 1.2/1.3 and registers its own TLS sockets.
-- `https-allow-legacy` permits older TLS protocols as a fallback and is insecure; enable it only when required by the server.
+- Enable `https-allow-legacy` only for feeds whose servers require older TLS protocols.
 
 ### Feed cache
 

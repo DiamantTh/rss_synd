@@ -634,6 +634,9 @@ proc ::rss-synd::configuration_to_dict {} {
 
 proc ::rss-synd::tls_socket {args} {
 	variable tls
+        if {[info exists tls(requestOptions)]} {
+                set args [concat $tls(requestOptions) $args]
+        }
         if {[catch {::tls::socket {*}$args} socket options]} {
                 ::rss-synd::log_message warning "\002RSS Warnung\002: TLS-Verbindung fehlgeschlagen: $socket"
 		error $socket
@@ -674,7 +677,7 @@ proc ::rss-synd::setup_tls {{settingsList {}}} {
 		return 1
 	}
 
-	set baseOptions [list -require 1 -autoservername 1 -ssl2 0 -ssl3 0 -tls1 0 -tls1_1 0 -tls1_2 1]
+	set baseOptions [list -require 1 -autoservername 1 -ssl2 0 -ssl3 0 -tls1 $allowLegacy -tls1_1 $allowLegacy -tls1_2 1]
 	set modernOptions [concat $baseOptions [list -tls1_3 1]]
 	set appliedOptions $modernOptions
 	set optionsNormalized 0
@@ -749,6 +752,7 @@ proc ::rss-synd::setup_tls {{settingsList {}}} {
 
 	set tls(configured) 1
 	set tls(allowLegacy) $allowLegacy
+	set tls(options) $appliedOptions
 
 	if {$tlsDebug} {
 		::rss-synd::log_message debug "$tlsPrefix: TLS-Stack erfolgreich initialisiert"
@@ -785,6 +789,29 @@ proc ::rss-synd::setup_tls {{settingsList {}}} {
 	}
 
 	return 1
+}
+
+proc ::rss-synd::http_get {url feedList callback} {
+        variable packages
+        variable tls
+        array set feed $feedList
+        set options [list -command $callback -timeout $feed(timeout) -headers $feed(headers)]
+        if {![string match -nocase https://* $url]} {
+                return [::http::geturl $url {*}$options]
+        }
+        if {$packages(tls) != 0 || ![setup_tls $feedList]} {
+                error "HTTPS TLS setup failed"
+        }
+
+        # With keepalive disabled, http::geturl opens a fresh socket before returning.
+        set previousOptions [array get tls requestOptions]
+        set tls(requestOptions) $tls(options)
+        try {
+                return [::http::geturl $url {*}$options -keepalive 0]
+        } finally {
+                unset -nocomplain tls(requestOptions)
+                array set tls $previousOptions
+        }
 }
 
 proc ::rss-synd::init {args} {
@@ -832,9 +859,9 @@ proc ::rss-synd::init {args} {
 				continue
 			}
 
-			set tmp(url) "[lindex $ulist 1]://[lindex $ulist 3]"
+			set tmp(url) "[string tolower [lindex $ulist 1]]://[lindex $ulist 3]"
 
-                        if {[lindex $ulist 1] == "https"} {
+                        if {[string match https://* $tmp(url)]} {
                                 if {$packages(tls) != 0} {
                                         ::rss-synd::log_message error "\002RSS Error\002: Unable to find tls package required for https, unloaded feed \"$feed\"."
                                         unset rss($feed)
@@ -1148,7 +1175,7 @@ proc ::rss-synd::feed_get {args} {
                                 ::rss-synd::log_message info [format "\002RSS Debug HTTP\002: HTTP-Abruf für '%s' (Timeout: %s ms, Header: %s)" $feed(url) $feed(timeout) $headerText]
                         }
 
-                        if {[catch {::http::geturl $feed(url) -command [list [namespace current]::feed_callback $callbackData] -timeout $feed(timeout) -headers $feed(headers)} err]} {
+                        if {[catch {http_get $feed(url) $callbackData [list [namespace current]::feed_callback $callbackData]} err]} {
                                 ::rss-synd::log_message error [format {RSS HTTP Error: Abruf für "%s" fehlgeschlagen: %s} $name $err]
                                 unset feed
                                 continue
@@ -1226,7 +1253,8 @@ proc ::rss-synd::feed_callback {feedlist args} {
                         if {$debugRedirect} {
                                 ::rss-synd::log_message debug [format "\002RSS Debug Redirect\002: Feed '%s' folgt %s -> %s" $feedName $base $redirectUrl]
                         }
-                        ::http::geturl $redirectUrl -command [list [namespace current]::feed_callback [array get feed]] -timeout $feed(timeout) -headers $feed(headers)
+                        set redirectFeed [array get feed]
+                        http_get $redirectUrl $redirectFeed [list [namespace current]::feed_callback $redirectFeed]
                 } err]} {
                         ::rss-synd::log_message error "RSS HTTP Error: Weiterleitung für '$feedName' fehlgeschlagen: $err"
                 }
