@@ -1634,14 +1634,18 @@ proc ::rss-synd::xml_list_create {xml_data {start 0} {end -1}} {
                                 continue
                         }
 
-                        regexp -- {(.[^ \/\n\r]*)(?: |\n|\r\n|\r|)(.*?)$} $tag_string -> tag_name tag_args
+                        if {![regexp -- {^([^\s/]+)(.*)$} $tag_string -> tag_name tag_args]} {
+                                unset tag
+                                continue
+                        }
                         set tag(name) [${ns_current}::xml_escape $tag_name]
 
                         set tag(attrib) [list]
                         if {[string length $tag_args] > 0} {
-                                set values [regexp -inline -all -- {(?:\s*|)(.[^=]*)=["'](.[^"']*)["']} $tag_args]
+                                set values [regexp -inline -all -- {\s+([^\s=/"'<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')} $tag_args]
 
-                                foreach {r_match r_tag r_value} $values {
+                                foreach {r_match r_tag doubleQuoted singleQuoted} $values {
+                                        set r_value "$doubleQuoted$singleQuoted"
                                         lappend tag(attrib) [${ns_current}::xml_escape $r_tag] [${ns_current}::xml_escape $r_value]
                                 }
                         }
@@ -1725,7 +1729,7 @@ proc ::rss-synd::xml_get_position {xml_data ptr {end -1}} {
         set tag_start [list -1 -1]
         array set tmp {}
 
-        regexp -indices -start $ptr {<(.+?)>} $xml_data -> tmp(tag)
+        regexp -indices -start $ptr {<([^<>"']*(?:"[^"]*"[^<>"']*|'[^']*'[^<>"']*)*)>} $xml_data -> tmp(tag)
         regexp -indices -start $ptr {<(!--.*?--)>} $xml_data -> tmp(comment)
         regexp -indices -start $ptr {<(!DOCTYPE.+?)>} $xml_data -> tmp(doctype)
         regexp -indices -start $ptr {<(!\[CDATA\[.+?\]\])>} $xml_data -> tmp(cdata)
