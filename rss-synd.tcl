@@ -514,11 +514,9 @@ proc ::rss-synd::load_config {} {
 
         if {$format eq "tcl"} {
                 set configFile $settings(config-tcl-file)
-                if {$configFile eq ""} {
-                        set configFile $togglesFile
-                }
                 set configFile [::rss-synd::resolve_path $configFile $scriptDir]
-                if {[catch {source $configFile} err]} {
+                if {$configFile ne "" && $configFile ne $togglesFile &&
+                    [catch {source $configFile} err]} {
                         ::rss-synd::use_fallback_config "\002RSS Fehler\002: Tcl-Konfigurationsdatei konnte nicht geladen werden: $err"
                         return
                 }
@@ -812,6 +810,7 @@ proc ::rss-synd::init {args} {
         ::rss-synd::configure_logging
 
         foreach feed [array names rss] {
+                unset -nocomplain tmp
                 array set tmp $default
                 array set tmp $rss($feed)
 
@@ -894,7 +893,6 @@ proc ::rss-synd::init {args} {
 			unset rss($feed)
 		}
 
-		unset tmp
 	}
 
 	bind evnt -|- prerehash [namespace current]::deinit
