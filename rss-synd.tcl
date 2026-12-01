@@ -43,6 +43,12 @@ namespace eval ::rss-synd {
 
         variable scriptBaseDir [file dirname [info script]]
 
+        # User-adjustable configuration paths. Relative paths use scriptBaseDir.
+        # Example: {config/rss-set.tcl} or /home/eggdrop/DTNews/rss-set.tcl.
+        # Keep the Tcl file as the settings switch and default configuration.
+        variable configTclPath rss-set.tcl
+        variable configTomlPath rss-set.toml
+
         variable settings
         array set settings {config-format toml config-tcl-file {} config-toml-file {}}
 
@@ -464,13 +470,15 @@ proc ::rss-synd::load_config {} {
         variable fallbackFeeds
 
         variable scriptBaseDir
+        variable configTclPath
+        variable configTomlPath
 
         if {[info exists scriptBaseDir] && $scriptBaseDir ne ""} {
                 set scriptDir $scriptBaseDir
         } else {
                 set scriptDir [file dirname [info script]]
         }
-        set togglesFile [file normalize [file join $scriptDir rss-set.tcl]]
+        set togglesFile [::rss-synd::resolve_path $configTclPath $scriptDir]
 
         if {![file exists $togglesFile]} {
                 set err [format {couldn't read file "%s": no such file or directory} $togglesFile]
@@ -529,7 +537,7 @@ proc ::rss-synd::load_config {} {
 
         set tomlFile $settings(config-toml-file)
         if {$tomlFile eq ""} {
-                set tomlFile [file join $scriptDir rss-set.toml]
+                set tomlFile $configTomlPath
         }
         set tomlFile [::rss-synd::resolve_path $tomlFile $scriptDir]
 
